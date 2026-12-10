@@ -1,0 +1,47 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 1122 >>
+stream
+BT /F1 18 Tf 56 786.00 Td (AI Data Analyst Report) Tj ET
+BT /F1 14 Tf 56 754.00 Td (Short Answer) Tj ET
+BT /F1 11 Tf 56 738.00 Td (Revenue is concentrated in a small number of regions; the top region drives the) Tj ET
+BT /F1 11 Tf 56 722.00 Td (majority of the total. Investigate underperforming regions for growth opportunities.) Tj ET
+BT /F1 14 Tf 56 698.00 Td (SQL Executed) Tj ET
+BT /F1 10 Tf 56 682.00 Td (SELECT region, SUM\(amount\) AS total_revenue FROM sales GROUP BY region ORDER BY) Tj ET
+BT /F1 10 Tf 56 666.00 Td (total_revenue DESC) Tj ET
+BT /F1 14 Tf 56 642.00 Td (Results) Tj ET
+BT /F1 9 Tf 56 626.00 Td (region | total_revenue) Tj ET
+BT /F1 9 Tf 56 610.00 Td (East | 60000) Tj ET
+BT /F1 9 Tf 56 594.00 Td (North | 40500) Tj ET
+BT /F1 9 Tf 56 578.00 Td (South | 28500) Tj ET
+BT /F1 9 Tf 56 562.00 Td (West | 17500) Tj ET
+BT /F1 14 Tf 56 538.00 Td (Detailed Analysis) Tj ET
+BT /F1 11 Tf 56 522.00 Td (Revenue is concentrated in a small number of regions; the top region drives the) Tj ET
+BT /F1 11 Tf 56 506.00 Td (majority of the total. Investigate underperforming regions for growth opportunities.) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000185 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1484
+%%EOF
