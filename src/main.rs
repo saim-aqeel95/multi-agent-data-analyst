@@ -14,7 +14,7 @@ mod report;
 
 use orchestrator::{Orchestrator, StepOutput};
 
-const REPORT_PATH: &str = "/mnt/agents/output/ai-data-analyst/sample_report.pdf";
+const REPORT_PATH: &str = "/mnt/agents/output/ai-data-analyst/report.pdf";
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {

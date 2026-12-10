@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # AI Data Analyst (Rust)
 
 Multi-agent system that answers business questions from a database:
@@ -53,3 +54,6 @@ let llm = llm::OpenAiClient::new(
 `FlowState` is `Serialize`/`Deserialize`: persist it when `StepOutput::Questions`
 is returned, render the MCQs, and call `orchestrator.resume(state, answers)`
 on the user's next request — that is the whole human-in-the-loop contract.
+=======
+# ai-data-analyst
+>>>>>>> 1a351e999529f2d76bc949d896bbb156269a318c
