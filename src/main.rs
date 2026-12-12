@@ -25,7 +25,8 @@ use tower_http::{
     trace::TraceLayer,
 };
 use tracing::info;
-use tracing_subscriber::{fmt, EnvFilter};
+use tracing_subscriber::{fmt, prelude::__tracing_subscriber_SubscriberExt, EnvFilter};
+use tracing_subscriber::util::SubscriberInitExt; // Add this line
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 use uuid::Uuid;
@@ -67,7 +68,7 @@ impl AgentPipeline for OpenAiAgentPipeline {
                     return Ok(serde_json::json!({
                         "session_id": session_id,
                         "short_answer": analysis.short_answer,
-                        "insights": analysis.insights,
+                        "detailed_narrative": analysis.detailed_narrative,
                         "sql": analysis.sql,
                         "rows": analysis.result_table.rows,
                     }));
@@ -85,10 +86,10 @@ impl AgentPipeline for OpenAiAgentPipeline {
 async fn main() -> Result<()> {
     dotenv().ok();
 
+    // Update the tracing subscriber setup
     tracing_subscriber::registry()
         .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
-        .with(fmt::layer())
-        .init();
+        .init(); // Ensure this line is correct
 
     let api_key = std::env::var("OPENAI_API_KEY")
         .context("OPENAI_API_KEY must be set in .env or environment")?;
@@ -136,4 +137,14 @@ async fn main() -> Result<()> {
         .context("Axum server failed")?;
 
     Ok(())
+}
+
+/// Analysis struct definition
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Analysis {
+    short_answer: String,
+    detailed_narrative: String,
+    sql: String,
+    result_table: String,
+    insights: Option<String>, // Add this line if insights is intended to be part of the struct
 }
