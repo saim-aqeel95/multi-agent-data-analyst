@@ -70,7 +70,13 @@ pub async fn detect_ambiguity(
     spec: &TaskSpec,
 ) -> Result<Vec<ClarifyingQuestion>> {
     let raw = llm
-        .complete(CLARIFY_SYSTEM, &format!("USER PROMPT:\n{user_prompt}\n\nSPEC:\n{}", serde_json::to_string_pretty(spec)?))
+        .complete(
+            CLARIFY_SYSTEM,
+            &format!(
+                "USER PROMPT:\n{user_prompt}\n\nSPEC:\n{}",
+                serde_json::to_string_pretty(spec)?
+            ),
+        )
         .await?;
     let json = extract_json(&raw);
     serde_json::from_str(&json).context("clarify agent returned invalid JSON")
@@ -85,7 +91,13 @@ pub const SQL_SYSTEM: &str =
 
 pub async fn generate_sql(llm: &dyn Llm, schema: &str, spec: &TaskSpec) -> Result<String> {
     let raw = llm
-        .complete(SQL_SYSTEM, &format!("SCHEMA:\n{schema}\n\nSPEC:\n{}", serde_json::to_string_pretty(spec)?))
+        .complete(
+            SQL_SYSTEM,
+            &format!(
+                "SCHEMA:\n{schema}\n\nSPEC:\n{}",
+                serde_json::to_string_pretty(spec)?
+            ),
+        )
         .await?;
     Ok(extract_sql(&raw))
 }
@@ -133,16 +145,26 @@ pub async fn generate_insights(
     let narrative = llm
         .complete(
             INSIGHT_SYSTEM,
-            &format!("QUESTION: {}\nSQL: {sql}\nRESULTS:\n{table_text}\n\nWrite the detailed analysis.", spec.intent),
+            &format!(
+                "QUESTION: {}\nSQL: {sql}\nRESULTS:\n{table_text}\n\nWrite the detailed analysis.",
+                spec.intent
+            ),
         )
         .await?;
     // Simple split: first line = short answer, rest = detail.
     let (short, detail) = match narrative.find('\n') {
-        Some(i) => (narrative[..i].trim().to_string(), narrative[i + 1..].trim().to_string()),
+        Some(i) => (
+            narrative[..i].trim().to_string(),
+            narrative[i + 1..].trim().to_string(),
+        ),
         None => (narrative.clone(), String::new()),
     };
     Ok(Analysis {
-        detailed_narrative: if detail.is_empty() { short.clone() } else { detail },
+        detailed_narrative: if detail.is_empty() {
+            short.clone()
+        } else {
+            detail
+        },
         short_answer: short,
         sql: sql.to_string(),
         result_table: result.clone(),

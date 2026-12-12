@@ -24,7 +24,10 @@ struct Page {
 
 impl Page {
     fn new() -> Self {
-        let mut p = Self { y: PAGE_H - MARGIN, ops: String::new() };
+        let mut p = Self {
+            y: PAGE_H - MARGIN,
+            ops: String::new(),
+        };
         p.text("AI Data Analyst Report", 18.0);
         p.gap();
         p
@@ -72,7 +75,9 @@ fn wrap(s: &str, width: usize) -> Vec<String> {
 }
 
 fn pdf_escape(s: &str) -> String {
-    s.replace('\\', "\\\\").replace('(', "\\(").replace(')', "\\)")
+    s.replace('\\', "\\\\")
+        .replace('(', "\\(")
+        .replace(')', "\\)")
 }
 
 /// Render an analysis into a PDF file.
@@ -104,8 +109,14 @@ fn build_pdf(pages: &[String]) -> Vec<u8> {
     let mut objs: Vec<String> = Vec::new();
     // 1: catalog, 2: pages, 3: font
     objs.push("<< /Type /Catalog /Pages 2 0 R >>".into());
-    let kids: String = (0..pages.len()).map(|i| format!("{} 0 R", 4 + i * 2)).collect::<Vec<_>>().join(" ");
-    objs.push(format!("<< /Type /Pages /Kids [{kids}] /Count {} >>", pages.len()));
+    let kids: String = (0..pages.len())
+        .map(|i| format!("{} 0 R", 4 + i * 2))
+        .collect::<Vec<_>>()
+        .join(" ");
+    objs.push(format!(
+        "<< /Type /Pages /Kids [{kids}] /Count {} >>",
+        pages.len()
+    ));
     objs.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".into());
 
     for (i, content) in pages.iter().enumerate() {
@@ -115,8 +126,9 @@ fn build_pdf(pages: &[String]) -> Vec<u8> {
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {PAGE_W} {PAGE_H}] \
              /Resources << /Font << /F1 3 0 R >> >> /Contents {content_id} 0 R >>",
         ));
-        objs.push(format!("<< /Length {} >>", content.len())
-            + "\nstream\n" + content + "endstream");
+        objs.push(
+            format!("<< /Length {} >>", content.len()) + "\nstream\n" + content + "endstream",
+        );
     }
 
     let mut pdf = String::from("%PDF-1.4\n");

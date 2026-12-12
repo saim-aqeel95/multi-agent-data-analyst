@@ -14,8 +14,8 @@ use sqlparser::parser::Parser;
 
 /// Hard blocklist applied to the raw text as a first cheap pass.
 const FORBIDDEN: [&str; 14] = [
-    "insert", "update", "delete", "drop", "alter", "create", "truncate",
-    "attach", "detach", "pragma", "vacuum", "replace", "merge", "grant",
+    "insert", "update", "delete", "drop", "alter", "create", "truncate", "attach", "detach",
+    "pragma", "vacuum", "replace", "merge", "grant",
 ];
 
 #[derive(Debug, Clone)]
@@ -35,9 +35,13 @@ pub fn validate(sql: &str) -> Result<SqlSafetyReport> {
     }
 
     let dialect = GenericDialect {};
-    let statements = Parser::parse_sql(&dialect, sql).map_err(|e| anyhow::anyhow!("SQL parse error: {e}"))?;
+    let statements =
+        Parser::parse_sql(&dialect, sql).map_err(|e| anyhow::anyhow!("SQL parse error: {e}"))?;
     if statements.len() != 1 {
-        bail!("exactly one SQL statement is allowed, got {}", statements.len());
+        bail!(
+            "exactly one SQL statement is allowed, got {}",
+            statements.len()
+        );
     }
 
     let stmt = &statements[0];
@@ -77,7 +81,9 @@ fn collect_table_factor(tf: &TableFactor, out: &mut Vec<String>) {
     match tf {
         TableFactor::Table { name, .. } => out.push(name.to_string()),
         TableFactor::Derived { subquery, .. } => collect_tables(&subquery.body, out),
-        TableFactor::NestedJoin { table_with_joins, .. } => {
+        TableFactor::NestedJoin {
+            table_with_joins, ..
+        } => {
             collect_table_factor(&table_with_joins.relation, out);
             for j in &table_with_joins.joins {
                 collect_table_factor(&j.relation, out);

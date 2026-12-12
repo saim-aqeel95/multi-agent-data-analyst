@@ -38,7 +38,9 @@ impl SqliteDb {
         let conn = Connection::open(path).context("failed to open sqlite db")?;
         // Belt and suspenders: connection itself refuses writes.
         conn.pragma_update(None, "query_only", "ON")?;
-        Ok(Self { conn: Mutex::new(conn) })
+        Ok(Self {
+            conn: Mutex::new(conn),
+        })
     }
 
     /// Seed a demo database (sales by region/month) so the binary runs standalone.
@@ -50,15 +52,22 @@ impl SqliteDb {
                  id INTEGER PRIMARY KEY, region TEXT NOT NULL, \
                  month TEXT NOT NULL, amount REAL NOT NULL);",
             )?;
-            let mut insert =
-                conn.prepare("INSERT OR IGNORE INTO sales (id, region, month, amount) VALUES (?1,?2,?3,?4)")?;
+            let mut insert = conn.prepare(
+                "INSERT OR IGNORE INTO sales (id, region, month, amount) VALUES (?1,?2,?3,?4)",
+            )?;
             let data = [
-                (1, "North", "2026-01", 12000.0), (2, "North", "2026-02", 15000.0),
-                (3, "North", "2026-03", 13500.0), (4, "South", "2026-01", 8000.0),
-                (5, "South", "2026-02", 9500.0),   (6, "South", "2026-03", 11000.0),
-                (7, "East",  "2026-01", 20000.0), (8, "East",  "2026-02", 18000.0),
-                (9, "East",  "2026-03", 22000.0), (10, "West", "2026-01", 5000.0),
-                (11, "West", "2026-02", 6000.0),  (12, "West", "2026-03", 6500.0),
+                (1, "North", "2026-01", 12000.0),
+                (2, "North", "2026-02", 15000.0),
+                (3, "North", "2026-03", 13500.0),
+                (4, "South", "2026-01", 8000.0),
+                (5, "South", "2026-02", 9500.0),
+                (6, "South", "2026-03", 11000.0),
+                (7, "East", "2026-01", 20000.0),
+                (8, "East", "2026-02", 18000.0),
+                (9, "East", "2026-03", 22000.0),
+                (10, "West", "2026-01", 5000.0),
+                (11, "West", "2026-02", 6000.0),
+                (12, "West", "2026-03", 6500.0),
             ];
             for (id, region, month, amount) in data {
                 insert.execute(rusqlite::params![id, region, month, amount])?;
@@ -86,7 +95,11 @@ impl Database for SqliteDb {
     async fn execute_readonly(&self, sql: &str, max_rows: usize) -> Result<QueryResult> {
         let conn = self.conn.lock().unwrap();
         // Extra LIMIT guard at the driver level.
-        let limited = format!("SELECT * FROM ({}) LIMIT {}", sql.trim_end_matches(';'), max_rows);
+        let limited = format!(
+            "SELECT * FROM ({}) LIMIT {}",
+            sql.trim_end_matches(';'),
+            max_rows
+        );
         let mut stmt = conn.prepare(&limited).context("query preparation failed")?;
         let columns: Vec<String> = stmt.column_names().iter().map(|s| s.to_string()).collect();
         let ncols = columns.len();
@@ -112,6 +125,9 @@ impl Database for SqliteDb {
             }
             out_rows.push(r);
         }
-        Ok(QueryResult { columns, rows: out_rows })
+        Ok(QueryResult {
+            columns,
+            rows: out_rows,
+        })
     }
 }

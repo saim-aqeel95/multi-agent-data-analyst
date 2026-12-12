@@ -1,11 +1,12 @@
 //! LLM provider abstraction.
 //!
-//! Swap `MockLlm` for `OpenAiClient` (or any OpenAI-compatible endpoint:
-//! OpenAI, Anthropic via proxy, vLLM, Ollama) by changing one line in `main.rs`.
+//! Uses OpenAiClient with OpenAI or OpenAI-compatible endpoints
+//! such as Azure OpenAI, Ollama, vLLM, or local proxies.
 
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
+use std::env;
 
 #[async_trait]
 pub trait Llm: Send + Sync {
@@ -23,13 +24,25 @@ pub struct OpenAiClient {
 }
 
 impl OpenAiClient {
-    pub fn new(base_url: &str, api_key: &str, model: &str) -> Self {
-        Self {
+    pub fn new(base_url: &str, api_key: &str, model: &str) -> Result<Self> {
+        dotenvy::dotenv().ok();
+
+        let api_key = if api_key.trim().is_empty() {
+            env::var("OPENAI_API_KEY").context("OPENAI_API_KEY is missing")?
+        } else {
+            api_key.to_string()
+        };
+
+        if api_key.trim().is_empty() {
+            anyhow::bail!("OPENAI_API_KEY must not be empty");
+        }
+
+        Ok(Self {
             client: reqwest::Client::new(),
             base_url: base_url.trim_end_matches('/').to_string(),
-            api_key: api_key.to_string(),
+            api_key,
             model: model.to_string(),
-        }
+        })
     }
 }
 
@@ -67,8 +80,14 @@ impl Llm for OpenAiClient {
         let req = ChatRequest {
             model: &self.model,
             messages: vec![
-                Message { role: "system", content: system },
-                Message { role: "user", content: user },
+                Message {
+                    role: "system",
+                    content: system,
+                },
+                Message {
+                    role: "user",
+                    content: user,
+                },
             ],
             temperature: 0.1,
         };
@@ -85,44 +104,15 @@ impl Llm for OpenAiClient {
             .json()
             .await
             .context("failed to parse LLM response")?;
-        Ok(resp.choices.into_iter().next().map(|c| c.message.content).unwrap_or_default())
+        Ok(resp
+            .choices
+            .into_iter()
+            .next()
+            .map(|c| c.message.content)
+            .unwrap_or_default())
     }
 }
 
-// ----------------------------------------------------------------- Mock ---
-
-/// Deterministic, offline LLM for tests and demos.
-pub struct MockLlm;
-
-#[async_trait]
-impl Llm for MockLlm {
-    async fn complete(&self, system: &str, user: &str) -> Result<String> {
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-        if system.starts_with("You are the clarify agent") {
-            Ok("[]".to_string()) // no ambiguity
-        } else if system.starts_with("You are the spec agent") {
-            Ok(serde_json::json!({
-                "intent": user,
-                "tables": ["sales"],
-                "metrics": ["total_revenue"],
-                "time_range": "all time",
-                "group_by": ["region"],
-                "output": { "short_answer": true, "detailed_pdf": true }
-            })
-            .to_string())
-        } else if system.contains("clarify") {
-            Ok("[]".to_string()) // no ambiguity
-        } else if system.starts_with("You are the insight agent") {
-            Ok("Revenue is concentrated in a small number of regions; the top region drives the majority of the total. Investigate underperforming regions for growth opportunities.".to_string())
-        } else if system.contains("SQL") {
-            Ok("SELECT region, SUM(amount) AS total_revenue FROM sales GROUP BY region ORDER BY total_revenue DESC".to_string())
-        } else {
-            Ok(String::new())
-        }
-    }
-}
-
-/// Extract the first ```sql fenced block (or the whole trimmed string) from an LLM reply.
 pub fn extract_sql(text: &str) -> String {
     let marker = "```sql";
     if let Some(start) = text.find(marker) {

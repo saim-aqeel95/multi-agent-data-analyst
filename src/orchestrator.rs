@@ -22,15 +22,22 @@ pub enum FlowState {
         questions: Vec<ClarifyingQuestion>,
         asked: usize,
     },
-    SqlGeneration { user_prompt: String, spec: TaskSpec },
+    SqlGeneration {
+        user_prompt: String,
+        spec: TaskSpec,
+    },
     Insights {
         user_prompt: String,
         spec: TaskSpec,
         sql: String,
         result: crate::db::QueryResult,
     },
-    Done { analysis: Analysis },
-    Failed { reason: String },
+    Done {
+        analysis: Analysis,
+    },
+    Failed {
+        reason: String,
+    },
 }
 
 /// Outcome of one orchestrator step.
@@ -52,7 +59,12 @@ pub struct Orchestrator<'a> {
 
 impl<'a> Orchestrator<'a> {
     pub fn new(llm: &'a dyn Llm, db: &'a dyn Database) -> Self {
-        Self { llm, db, max_rows: 1000, max_sql_attempts: 3 }
+        Self {
+            llm,
+            db,
+            max_rows: 1000,
+            max_sql_attempts: 3,
+        }
     }
 
     /// Entry point: user submits their business question.
@@ -80,10 +92,20 @@ impl<'a> Orchestrator<'a> {
         answers: &[String],
     ) -> Result<(FlowState, StepOutput)> {
         match state {
-            FlowState::Clarifying { user_prompt, mut spec, questions, asked } => {
+            FlowState::Clarifying {
+                user_prompt,
+                mut spec,
+                questions,
+                asked,
+            } => {
                 // Fold answers into the spec and continue.
                 for (i, ans) in answers.iter().enumerate() {
-                    spec.intent = format!("{} [clarified: {} => {}]", spec.intent, questions[asked + i].question, ans);
+                    spec.intent = format!(
+                        "{} [clarified: {} => {}]",
+                        spec.intent,
+                        questions[asked + i].question,
+                        ans
+                    );
                 }
                 self.to_sql(&user_prompt, spec).await
             }
@@ -104,9 +126,15 @@ impl<'a> Orchestrator<'a> {
             };
             match agents::guard_and_execute(self.db, &sql, self.max_rows).await {
                 Ok(result) => {
-                    let (analysis, out) =
-                        self.to_insights(user_prompt, spec.clone(), sql.clone(), result).await?;
-                    return Ok((FlowState::Done { analysis: analysis.clone() }, out));
+                    let (analysis, out) = self
+                        .to_insights(user_prompt, spec.clone(), sql.clone(), result)
+                        .await?;
+                    return Ok((
+                        FlowState::Done {
+                            analysis: analysis.clone(),
+                        },
+                        out,
+                    ));
                 }
                 Err(e) => {
                     last_err = format!("attempt {attempt}: {e}");
@@ -117,8 +145,13 @@ impl<'a> Orchestrator<'a> {
             }
         }
         Ok((
-            FlowState::Failed { reason: last_err.clone() },
-            StepOutput::Error(format!("SQL generation/execution failed after {} attempts: {last_err}", self.max_sql_attempts)),
+            FlowState::Failed {
+                reason: last_err.clone(),
+            },
+            StepOutput::Error(format!(
+                "SQL generation/execution failed after {} attempts: {last_err}",
+                self.max_sql_attempts
+            )),
         ))
     }
 
